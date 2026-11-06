@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Clock, Phone, VolumeX, Cigarette, UserCheck, Utensils, AlertTriangle, FileWarning, ChevronDown, ChevronUp } from 'lucide-react';
+import { Clock, Phone, VolumeX, Cigarette, UserCheck, Utensils, AlertTriangle, FileWarning, ChevronDown, ChevronUp, X } from 'lucide-react';
 
 const rules = [
     { icon: UserCheck, title: '인사', desc: '다들 서로가 처음이시죠. 우리 먼저 인사 나눠요. (명찰 착용 권장)' },
     { icon: Utensils, title: '식사', desc: '농협구례교육원은 밥맛이 전국 최고! 3끼 식사 꼭 하세요.' },
     { icon: Phone, title: '불편사항 접수', desc: '일과시간 중: 지도교수/반장, 이후: 당직자 (061-780-1000)' },
     { icon: VolumeX, title: '휴식/정숙', desc: '23시 이후에는 본인의 숙소에서만 머물러 주세요.' },
-    { icon: Cigarette, title: '흡연', desc: '비흡연자를 위해 담배는 야외(노란항아리)에서만!' },
+    { icon: Cigarette, title: '흡연', desc: '비흡연자를 위해 담배는 야외(지정장소)에서만!', isSmoking: true },
     { icon: Clock, title: '강의실 이동', desc: '수업시작 10분전에는 강의실로 이동해 주세요.' },
 ];
 
@@ -26,6 +26,7 @@ const penalties = [
 
 const LifeGuide = () => {
     const [isRulesOpen, setIsRulesOpen] = useState(false);
+    const [isSmokingModalOpen, setIsSmokingModalOpen] = useState(false);
 
     return (
         <div className="space-y-8 pb-8">
@@ -57,16 +58,73 @@ const LifeGuide = () => {
                 </h2>
                 <div className="grid grid-cols-2 gap-3">
                     {rules.map((rule, index) => (
-                        <div key={index} className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center text-center">
+                        <div
+                            key={index}
+                            onClick={rule.isSmoking ? () => setIsSmokingModalOpen(true) : undefined}
+                            className={`bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col items-center text-center ${
+                                rule.isSmoking
+                                    ? 'cursor-pointer hover:border-nh-blue/40 hover:bg-blue-50/20 active:scale-[0.98] transition-all'
+                                    : ''
+                            }`}
+                        >
                             <div className="p-2 bg-gray-50 rounded-full mb-2 text-gray-700">
                                 <rule.icon size={24} />
                             </div>
                             <h3 className="font-bold text-gray-800 text-sm mb-1">{rule.title}</h3>
                             <p className="text-xs text-gray-500 break-keep">{rule.desc}</p>
+                            {rule.isSmoking && (
+                                <span className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-nh-blue border border-blue-100">
+                                    🔍 지정장소 사진 보기
+                                </span>
+                            )}
                         </div>
                     ))}
                 </div>
             </section>
+
+            {/* Smoking Area Modal */}
+            {isSmokingModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+                    onClick={() => setIsSmokingModalOpen(false)}
+                >
+                    <div
+                        className="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4 animate-in zoom-in-95 fade-in duration-200"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Modal Header */}
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold text-gray-900">
+                                🚬 실외 지정 흡연장소 안내
+                            </h3>
+                            <button
+                                onClick={() => setIsSmokingModalOpen(false)}
+                                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+                                aria-label="닫기"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        {/* Modal Image */}
+                        <div className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
+                            <img
+                                src="/smoking_area.png"
+                                alt="실외 지정 흡연장소"
+                                className="w-full rounded-xl object-cover"
+                            />
+                        </div>
+
+                        {/* Modal Footer Button */}
+                        <button
+                            onClick={() => setIsSmokingModalOpen(false)}
+                            className="w-full py-2.5 bg-nh-blue text-white font-bold text-sm rounded-xl hover:bg-blue-700 active:scale-[0.98] transition-all shadow-sm"
+                        >
+                            확인 / 닫기
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Accordion for Rules */}
             <section className="pt-4">
@@ -123,3 +181,4 @@ const LifeGuide = () => {
 };
 
 export default LifeGuide;
+
