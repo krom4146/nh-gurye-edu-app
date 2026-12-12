@@ -65,6 +65,26 @@ for (const lockdown of [false, true]) {
         assert.equal(await rpc('get_outing', { p_token: '00000000-0000-4000-8000-000000000000' }), null);
     });
 
+    check('다른 브라우저에서도 교번과 이름으로 진행 중인 외출을 찾아 복귀한다', async ({ rpc }) => {
+        const { token } = await rpc('request_outing', outing('12', '홍길동'));
+        const found = await rpc('find_outing', { p_student_id: ' 12', p_name: '홍 길동' });
+        assert.equal(found.token, token);
+        assert.equal(found.outing.status, 'active');
+        assert.equal((await rpc('return_outing', { p_token: found.token })).status, 'returned');
+    });
+
+    check('외출 찾기는 이름이 다르거나 이미 복귀했거나 빈 값이면 아무것도 주지 않는다', async (db) => {
+        const find = (id, name) => db.rpc('find_outing', { p_student_id: id, p_name: name });
+        const { token } = await db.rpc('request_outing', outing('12', '홍길동'));
+        assert.equal(await find('12', '김농협'), null);
+        assert.equal(await find('13', '홍길동'), null);
+        assert.equal(await find('12', ''), null);
+        assert.equal(await find(null, null), null);
+        await db.rpc('return_outing', { p_token: token });
+        assert.equal(await find('12', '홍길동'), null);
+        assert.equal((await db.asOwner('select count(*)::int as n from stay_requests'))[0].n, 1);
+    });
+
     check('복귀를 두 번 눌러도 첫 복귀 시각이 유지된다', async ({ rpc }) => {
         const { token } = await rpc('request_outing', outing('12', '홍길동'));
         const first = await rpc('return_outing', { p_token: token });
@@ -281,5 +301,16 @@ test('README 순서대로 새로 설치하면 동작하고 직접 접근은 막�
     assert.equal((await db.rpc('return_outing', { p_token: token })).status, 'returned');
     assert.equal((await read(db, await addSecret(db, '4821'), '4821')).status, 'ok');
     for (const sql of DIRECT_ACCESS) await assert.rejects(db.asAnon(sql), { code: '42501' }, sql);
+    await db.close();
+});
+
+// 함수를 추가할 때 운영 DB에서 01_functions.sql을 다시 실행하게 된다.
+test('잠금 후 01_functions.sql을 다시 실행해도 잠금과 비밀번호가 유지된다', async () => {
+    const db = await createDb({ lockdown: true });
+    const { token } = await db.rpc('request_outing', outing('12', '홍길동'));
+    await db.applyFunctions();
+    for (const sql of DIRECT_ACCESS) await assert.rejects(db.asAnon(sql), { code: '42501' }, sql);
+    assert.equal(await db.rpc('admin_verify', { p_admin_password: ADMIN }), true);
+    assert.equal((await db.rpc('get_outing', { p_token: token })).status, 'active');
     await db.close();
 });

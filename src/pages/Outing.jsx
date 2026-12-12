@@ -31,6 +31,7 @@ const Outing = () => {
     const [outings, setOutings] = useState([]);
     const [loading, setLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isFinding, setIsFinding] = useState(false);
 
     // Time Restriction Check
     const isTimeAllowed = () => {
@@ -157,6 +158,38 @@ const Outing = () => {
             alert(`오류가 발생했습니다: ${error.message || JSON.stringify(error)}`);
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    // 신청한 곳과 다른 브라우저(QR, 설치한 앱 등)에서 열었을 때 자기 외출을 찾습니다.
+    // 늦은 복귀나 다음 날 외박 복귀에도 써야 하므로 시간 제한을 두지 않습니다.
+    const handleFind = async () => {
+        if (isFinding) return;
+
+        if (!formData.studentId.trim() || !formData.name.trim()) {
+            alert('위에 교번과 성명을 입력한 뒤 다시 눌러주세요.');
+            return;
+        }
+
+        setIsFinding(true);
+
+        try {
+            const found = await callRpc('find_outing', {
+                p_student_id: formData.studentId,
+                p_name: formData.name
+            });
+
+            if (found) {
+                saveToken(found.token);
+                setCurrentRequestData(found.outing);
+            } else {
+                alert('진행 중인 외출/외박이 없습니다.\n교번과 성명을 신청할 때와 똑같이 입력했는지 확인해주세요.');
+            }
+        } catch (error) {
+            console.error("Error finding outing:", error);
+            alert(`오류가 발생했습니다: ${error.message}`);
+        } finally {
+            setIsFinding(false);
         }
     };
 
@@ -409,6 +442,20 @@ const Outing = () => {
                                         * 현재는 신청 가능 시간이 아닙니다 (18:00 ~ 22:55)
                                     </p>
                                 )}
+
+                                <div className="border-t border-gray-100 pt-4 space-y-2">
+                                    <button
+                                        type="button"
+                                        onClick={handleFind}
+                                        disabled={isFinding}
+                                        className="w-full border border-nh-blue text-nh-blue bg-white py-3 rounded-lg font-bold hover:bg-blue-50 transition-colors active:scale-[0.98] disabled:opacity-50"
+                                    >
+                                        {isFinding ? '찾는 중...' : '이미 외출 중이신가요? 복귀하기'}
+                                    </button>
+                                    <p className="text-xs text-gray-500 text-center">
+                                        교번과 성명만 입력하고 누르세요. (시간 제한 없음)
+                                    </p>
+                                </div>
                             </form>
                         </div>
                     ) : (

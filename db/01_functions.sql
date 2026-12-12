@@ -85,6 +85,18 @@ returns json language sql stable set search_path = '' as $$
         'created_at', r.created_at, 'returned_at', r.returned_at);
 $$;
 
+-- 교번과 이름이 모두 같은 사람의 진행 중인 외출 (없으면 null)
+create or replace function app_private.active_outing(p_student_id text, p_name text)
+returns public.stay_requests language sql stable set search_path = '' as $$
+    select s from public.stay_requests s
+    where s.status = 'active'
+      and app_private.compact(p_student_id) <> '' and app_private.compact(p_name) <> ''
+      and app_private.compact(s.student_id) = app_private.compact(p_student_id)
+      and app_private.compact(s.name) = app_private.compact(p_name)
+    order by s.created_at desc, s.id desc
+    limit 1;
+$$;
+
 create or replace function public.request_outing(
     p_student_id text, p_name text, p_type text, p_destination text)
 returns json language plpgsql security definer set search_path = '' as $$
@@ -103,14 +115,9 @@ begin
     -- 같은 사람이 동시에 신청해도 한 건만 저장되도록 순서대로 처리합니다.
     perform pg_advisory_xact_lock(hashtext(v_key_id || ':' || v_key_name));
 
-    select * into v_row from public.stay_requests s
-    where s.status = 'active'
-      and app_private.compact(s.student_id) = v_key_id
-      and app_private.compact(s.name) = v_key_name
-    order by s.created_at desc, s.id desc
-    limit 1;
+    v_row := app_private.active_outing(p_student_id, p_name);
 
-    if found then
+    if v_row.id is not null then
         return json_build_object('status', 'already_active',
             'token', v_row.access_token, 'outing', app_private.outing_view(v_row));
     end if;
@@ -122,6 +129,14 @@ begin
     return json_build_object('status', 'created',
         'token', v_row.access_token, 'outing', app_private.outing_view(v_row));
 end $$;
+
+-- 신청한 곳과 다른 브라우저(QR, 설치한 앱 등)에서 복귀할 때 자기 기록을 찾습니다.
+create or replace function public.find_outing(p_student_id text, p_name text)
+returns json language sql stable security definer set search_path = '' as $$
+    select json_build_object('token', o.access_token, 'outing', app_private.outing_view(o))
+    from app_private.active_outing(p_student_id, p_name) o
+    where o.id is not null;
+$$;
 
 create or replace function public.get_outing(p_token uuid)
 returns json language sql stable security definer set search_path = '' as $$
@@ -302,7 +317,7 @@ begin
         select p.oid::regprocedure from pg_proc p
         where p.pronamespace = 'public'::regnamespace
           and p.proname in (
-            'request_outing', 'get_outing', 'return_outing',
+            'request_outing', 'find_outing', 'get_outing', 'return_outing',
             'list_suggestions', 'create_suggestion', 'read_suggestion',
             'admin_verify', 'admin_list_outings', 'admin_return_outing', 'admin_reset_outings',
             'admin_list_suggestions', 'admin_reply_suggestion', 'admin_delete_suggestion',
