@@ -42,7 +42,8 @@ const Layout = () => {
 
             {/* Footer (Optional) */}
             <footer className={`p-4 text-center text-xs ${isHome ? 'home-footer' : 'text-gray-500'}`}>
-                © 농협구례교육원
+                농협구례교육원
+                <span className="block mt-0.5 text-[0.6875rem]">기획·제작 유승훈</span>
             </footer>
 
             <PWAInstallPrompt />
