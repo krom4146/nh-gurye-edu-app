@@ -3,15 +3,17 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Home, ChevronLeft } from 'lucide-react';
 import HomeSky from './HomeSky';
 import PWAInstallPrompt from './PWAInstallPrompt';
+import { useIsNight } from '../lib/dayNight';
 
 const Layout = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const isHome = location.pathname === '/';
+    const night = useIsNight();
 
     return (
-        <div className="app-container flex flex-col min-h-screen bg-gray-50 max-w-md mx-auto shadow-lg">
-            {isHome && <HomeSky />}
+        <div className={`app-container flex flex-col min-h-screen bg-gray-50 max-w-md mx-auto shadow-lg ${isHome && night ? 'home-night' : ''}`}>
+            {isHome && <HomeSky night={night} />}
 
             {/* Header */}
             <header className={`h-16 px-4 flex items-center justify-between text-gray-900 ${isHome ? '' : 'bg-white border-b border-gray-100'}`}>

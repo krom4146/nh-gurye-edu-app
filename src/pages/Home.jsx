@@ -113,7 +113,7 @@ const Home = () => {
                                 onClick={() => navigate(item.to)}
                                 className="flex flex-col justify-between h-[6.25rem] p-4"
                             >
-                                <Icon size={28} strokeWidth={1.75} className={`text-[#00508f] transition-transform duration-200 ease-out ${item.move}`} />
+                                <Icon size={28} strokeWidth={1.75} className={`glass-icon transition-transform duration-200 ease-out ${item.move}`} />
                                 <span className="font-semibold">{item.label}</span>
                             </GlassButton>
                         );
