@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LogOut, Map, AlertCircle, CheckSquare, ChevronRight, Coffee, Plane, ClipboardList } from 'lucide-react';
+import { useGlassLens } from '../lib/useGlassLens';
 import { useParallax } from '../lib/useParallax';
 
 const GAME_URL = 'https://nh-nongsim-guardian-bn30ntbj4-krom4146-3126s-projects.vercel.app/campaign/';
@@ -39,19 +40,34 @@ const resetTilt = (e) => {
     e.currentTarget.style.transform = '';
 };
 
-const GlassButton = ({ className, rise, children, ...props }) => (
-    <button
-        type="button"
-        onPointerDown={moveLight}
-        onPointerMove={tilt}
-        onPointerLeave={resetTilt}
-        className={`glass group w-full text-left text-gray-900 ${className} ${rise.className ?? ''}`}
-        style={rise.style}
-        {...props}
-    >
-        {children}
-    </button>
-);
+const GlassButton = ({ className, rise, children, ...props }) => {
+    const ref = useRef(null);
+    const lensId = useId();
+    const lens = useGlassLens(ref);
+
+    return (
+        <button
+            ref={ref}
+            type="button"
+            onPointerDown={moveLight}
+            onPointerMove={tilt}
+            onPointerLeave={resetTilt}
+            className={`glass group w-full text-left text-gray-900 ${className} ${rise.className ?? ''}`}
+            style={{ ...rise.style, ...(lens && { '--glass-lens': `url("#${lensId}") blur(3px)` }) }}
+            {...props}
+        >
+            {lens && (
+                <svg className="glass-lens" width="0" height="0" aria-hidden="true">
+                    <filter id={lensId} x="0" y="0" width={lens.width} height={lens.height} filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+                        <feImage href={lens.map} x="0" y="0" width={lens.width} height={lens.height} preserveAspectRatio="none" result="map" />
+                        <feDisplacementMap in="SourceGraphic" in2="map" scale="64" xChannelSelector="R" yChannelSelector="G" />
+                    </filter>
+                </svg>
+            )}
+            {children}
+        </button>
+    );
+};
 
 // 소개 문구는 메뉴보다 천천히 올라가면서 흐려집니다.
 const drawIntro = (el, { y }) => {
