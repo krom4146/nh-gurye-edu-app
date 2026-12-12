@@ -1,16 +1,22 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { callRpc } from '../lib/api';
 import { format } from 'date-fns';
 import { Lock, LogOut, CheckCircle, RefreshCw } from 'lucide-react';
 
+const TOKEN_KEY = 'current_request_token';
+const ADMIN_REFRESH_MS = 10000;
+
 const Outing = () => {
-    const [isAdmin, setIsAdmin] = useState(false);
+    // 관리자 비밀번호는 메모리에만 보관하고, 확인은 매번 DB에서 합니다.
+    const [adminPassword, setAdminPassword] = useState(null);
+    const isAdmin = adminPassword !== null;
     const [password, setPassword] = useState('');
     const [showAdminLogin, setShowAdminLogin] = useState(false);
 
     // Current Request State
-    const [currentRequestId, setCurrentRequestId] = useState(() => {
-        return localStorage.getItem('current_request_id');
+    const [currentToken, setCurrentToken] = useState(() => {
+        return localStorage.getItem(TOKEN_KEY);
     });
     const [currentRequestData, setCurrentRequestData] = useState(null);
 
@@ -37,74 +43,75 @@ const Outing = () => {
         return currentTime >= 1080 && currentTime <= 1375;
     };
 
-    // Fetch current request status if ID exists
-    useEffect(() => {
-        if (!supabase) {
-            console.error("Supabase client not initialized");
-            return;
+    const saveToken = (token) => {
+        if (token) {
+            localStorage.setItem(TOKEN_KEY, token);
+        } else {
+            localStorage.removeItem(TOKEN_KEY);
         }
+        setCurrentToken(token);
+    };
+
+    // Fetch current request status if a token exists
+    useEffect(() => {
+        localStorage.removeItem('current_request_id'); // 이전 버전에서 쓰던 값 정리
+        if (!supabase || !currentToken) return;
+
         const fetchCurrentRequest = async () => {
-            if (!currentRequestId) return;
-
-            const { data, error } = await supabase
-                .from('stay_requests')
-                .select('*')
-                .eq('id', currentRequestId)
-                .single();
-
-            if (error) {
-                console.error("Error fetching current request:", error);
-                // If error (e.g., deleted), clear local storage
-                if (error.code === 'PGRST116') { // JSON object requested, multiple (or no) rows returned
-                    localStorage.removeItem('current_request_id');
-                    setCurrentRequestId(null);
+            try {
+                const data = await callRpc('get_outing', { p_token: currentToken });
+                if (data) {
+                    setCurrentRequestData(data);
+                } else {
+                    // Deleted by admin
+                    saveToken(null);
+                    setCurrentRequestData(null);
                 }
-            } else {
-                setCurrentRequestData(data);
-                // If returned, clear local storage (optional, but per requirement we show form if returned)
-                // However, requirement says: "If status is 'returned' or ID is missing, show form".
-                // So we just keep the data to show history or status, but UI will decide what to show.
+            } catch (error) {
+                // 통신 오류일 수 있으므로 토큰은 지우지 않습니다.
+                console.error("Error fetching current request:", error);
             }
         };
 
         fetchCurrentRequest();
-    }, [currentRequestId]);
+    }, [currentToken]);
 
-    // Admin: Fetch all outings
-    const fetchStayRequests = useCallback(async () => {
-        if (!isAdmin || !supabase) return;
+    const leaveAdmin = useCallback(() => {
+        setAdminPassword(null);
+        setOutings([]);
         setLoading(true);
-        const { data, error } = await supabase
-            .from('stay_requests')
-            .select('*')
-            .neq('status', 'returned') // Filter out returned items
-            .order('created_at', { ascending: false });
+    }, []);
 
-        if (error) {
-            console.error("Error fetching outings:", error);
-        } else {
-            setOutings(data || []);
+    // 관리자 비밀번호가 바뀐 경우 빈 목록을 보여주지 않고 관리자 모드를 해제합니다.
+    const handleAdminError = useCallback((error, message) => {
+        console.error("Admin request failed:", error);
+        if (error.unauthorized) {
+            leaveAdmin();
+            alert('관리자 인증이 만료되었습니다. 다시 로그인해주세요.');
+        } else if (message) {
+            alert(message);
         }
-        setLoading(false);
-    }, [isAdmin]);
+    }, [leaveAdmin]);
+
+    // Admin: Fetch all outings that are not returned yet
+    const fetchStayRequests = useCallback(async () => {
+        try {
+            setOutings(await callRpc('admin_list_outings', { p_admin_password: adminPassword }));
+            setLoading(false);
+        } catch (error) {
+            handleAdminError(error);
+        }
+    }, [adminPassword, handleAdminError]);
 
     useEffect(() => {
-        if (!isAdmin || !supabase) return;
+        if (!isAdmin) return;
 
         fetchStayRequests();
+        const timer = setInterval(() => {
+            if (!document.hidden) fetchStayRequests();
+        }, ADMIN_REFRESH_MS);
 
-        // Real-time subscription for Admin
-        if (!supabase) return;
-        const subscription = supabase
-            .channel('stay_requests_channel')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'stay_requests' }, () => {
-                fetchStayRequests();
-            })
-            .subscribe();
-
-        return () => {
-            subscription.unsubscribe();
-        };
+        return () => clearInterval(timer);
     }, [isAdmin, fetchStayRequests]);
 
 
@@ -126,52 +133,25 @@ const Outing = () => {
         setIsSubmitting(true);
 
         try {
-            if (!supabase) throw new Error("Supabase client not initialized");
+            // 중복 외출 확인과 저장을 DB에서 한 번에 처리합니다.
+            const { status, token, outing } = await callRpc('request_outing', {
+                p_student_id: formData.studentId,
+                p_name: formData.name,
+                p_type: formData.type,
+                p_destination: formData.destination
+            });
 
-            // Check if user is already out
-            const { data: existingActive, error: checkError } = await supabase
-                .from('stay_requests')
-                .select('*')
-                .eq('student_id', formData.studentId)
-                .eq('status', 'active')
-                .order('created_at', { ascending: false })
-                .limit(1);
-
-            if (checkError) throw checkError;
-
-            if (existingActive && existingActive.length > 0) {
+            if (status === 'already_active') {
                 alert('이미 외출 중입니다. 복귀 화면으로 이동합니다.');
-                const existingRecord = existingActive[0];
-                localStorage.setItem('current_request_id', existingRecord.id);
-                setCurrentRequestId(existingRecord.id);
-                setCurrentRequestData(existingRecord);
-                setFormData({ ...formData, type: '외출', destination: '' });
-                return;
             }
 
-            const { data, error } = await supabase
-                .from('stay_requests')
-                .insert([
-                    {
-                        student_id: formData.studentId,
-                        name: formData.name,
-                        type: formData.type,
-                        destination: formData.destination,
-                        status: 'active'
-                    }
-                ])
-                .select()
-                .single();
-
-            if (error) throw error;
-
-            // Save ID to localStorage
-            localStorage.setItem('current_request_id', data.id);
-            setCurrentRequestId(data.id);
-            setCurrentRequestData(data);
-
+            saveToken(token);
+            setCurrentRequestData(outing);
             setFormData({ ...formData, type: '외출', destination: '' });
-            alert('신청이 완료되었습니다.');
+
+            if (status === 'created') {
+                alert('신청이 완료되었습니다.');
+            }
         } catch (error) {
             console.error("Error adding document: ", error);
             alert(`오류가 발생했습니다: ${error.message || JSON.stringify(error)}`);
@@ -185,20 +165,11 @@ const Outing = () => {
         if (!window.confirm('복귀하시겠습니까?')) return;
 
         try {
-            if (!supabase) throw new Error("Supabase client not initialized");
-
-            const { error } = await supabase
-                .from('stay_requests')
-                .update({
-                    status: 'returned',
-                    returned_at: new Date().toISOString()
-                })
-                .eq('id', currentRequestId);
-
-            if (error) throw error;
+            const data = await callRpc('return_outing', { p_token: currentToken });
 
             // Update local state
-            setCurrentRequestData(prev => ({ ...prev, status: 'returned', returned_at: new Date().toISOString() }));
+            setCurrentRequestData(data);
+            if (!data) saveToken(null);
             alert('복귀 처리가 완료되었습니다.');
         } catch (error) {
             console.error("Error updating document: ", error);
@@ -209,34 +180,30 @@ const Outing = () => {
     // Admin Return Handler
     const handleAdminReturn = async (id) => {
         try {
-            if (!supabase) throw new Error("Supabase client not initialized");
-            const { error } = await supabase
-                .from('stay_requests')
-                .update({
-                    status: 'returned',
-                    returned_at: new Date().toISOString()
-                })
-                .eq('id', id);
+            await callRpc('admin_return_outing', { p_admin_password: adminPassword, p_id: id });
 
-            if (error) throw error;
-            
             // Immediately sync state by filtering out the returned item
             setOutings(prev => prev.filter(item => item.id !== id));
-            
-            // Optionally refresh from server to ensure sync
+
+            // Refresh from server to ensure sync
             fetchStayRequests();
         } catch (error) {
-            console.error("Error updating document: ", error);
+            handleAdminError(error, '복귀 처리 중 오류가 발생했습니다.');
         }
     };
 
-    const handleAdminLogin = () => {
-        if (password === 'nacf1660') {
-            setIsAdmin(true);
-            setShowAdminLogin(false);
-            setPassword('');
-        } else {
-            alert('비밀번호가 틀렸습니다.');
+    const handleAdminLogin = async () => {
+        try {
+            if (await callRpc('admin_verify', { p_admin_password: password })) {
+                setAdminPassword(password);
+                setShowAdminLogin(false);
+                setPassword('');
+            } else {
+                alert('비밀번호가 틀렸습니다.');
+            }
+        } catch (error) {
+            console.error("Error verifying admin password:", error);
+            alert(`오류가 발생했습니다: ${error.message}`);
         }
     };
 
@@ -244,25 +211,17 @@ const Outing = () => {
         if (!window.confirm('정말로 모든 데이터를 초기화하시겠습니까?')) return;
 
         try {
-            if (!supabase) throw new Error("Supabase client not initialized");
-            // Delete all rows
-            const { error } = await supabase
-                .from('stay_requests')
-                .delete()
-                .neq('id', 0); // Delete all where id is not 0 (effectively all)
-
-            if (error) throw error;
+            await callRpc('admin_reset_outings', { p_admin_password: adminPassword });
             alert('초기화되었습니다.');
             setOutings([]);
         } catch (error) {
-            console.error("Error resetting data: ", error);
-            alert('초기화 중 오류가 발생했습니다.');
+            handleAdminError(error, '초기화 중 오류가 발생했습니다.');
         }
     };
 
     // Determine View Mode
     const isActive = currentRequestData?.status === 'active';
-    const showForm = !currentRequestId || !isActive;
+    const showForm = !currentToken || !isActive;
 
     // Check if Supabase is initialized
     if (!supabase) {
@@ -291,7 +250,7 @@ const Outing = () => {
                     {isAdmin ? '외출/외박 관리 (관리자)' : '외출/외박 신청'}
                 </h2>
                 <button
-                    onClick={() => isAdmin ? setIsAdmin(false) : setShowAdminLogin(!showAdminLogin)}
+                    onClick={() => isAdmin ? leaveAdmin() : setShowAdminLogin(!showAdminLogin)}
                     className={`p-2 rounded-full ${isAdmin ? 'bg-nh-blue text-white' : 'text-gray-400 hover:bg-gray-100'}`}
                 >
                     <Lock size={20} />
