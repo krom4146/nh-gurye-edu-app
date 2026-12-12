@@ -1,108 +1,124 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Map, AlertCircle, CheckSquare, Coffee, Trophy, ClipboardList } from 'lucide-react';
+import { LogOut, Map, AlertCircle, CheckSquare, ChevronRight, Coffee, Trophy, ClipboardList } from 'lucide-react';
+import { useParallax } from '../lib/useParallax';
 
-const MenuItem = ({ icon, label, to, color }) => {
-    const navigate = useNavigate();
-    const Icon = icon;
-    return (
-        <button
-            onClick={() => navigate(to)}
-            className="flex flex-col items-center justify-center p-6 bg-white/70 backdrop-blur-md rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 border border-gray-100 aspect-square"
-        >
-            <div className={`p-3 rounded-full ${color} text-white mb-3`}>
-                <Icon size={32} />
-            </div>
-            <span className="font-medium text-gray-800 text-sm sm:text-base">{label}</span>
-        </button>
-    );
+const menuItems = [
+    { icon: LogOut, label: '외출/외박 신청', to: '/outing', move: 'group-hover:translate-x-1 group-active:translate-x-1' },
+    { icon: Map, label: '시설 안내', to: '/facility', move: 'group-hover:-rotate-8 group-active:-rotate-8' },
+    { icon: Coffee, label: '생활 안내', to: '/life', move: 'group-hover:-translate-y-1 group-active:-translate-y-1' },
+    { icon: AlertCircle, label: '건의사항', to: '/suggestions', move: 'group-hover:scale-115 group-active:scale-115' },
+    { icon: CheckSquare, label: '퇴실시 주의사항', to: '/bedding', move: 'group-hover:scale-115 group-active:scale-115' },
+    { icon: ClipboardList, label: '수료의견 작성', to: '/survey', move: 'group-hover:rotate-8 group-active:rotate-8' },
+];
+
+// 앱을 열고 처음 볼 때만 순서대로 나타나고, 다른 화면에 갔다 돌아오면 바로 보입니다.
+let hasPlayedIntro = false;
+
+// 손가락이나 마우스가 닿은 위치로 빛을 옮깁니다.
+const moveLight = (e) => {
+    const el = e.currentTarget;
+    const box = el.getBoundingClientRect();
+    const x = (e.clientX - box.left) / box.width;
+    const y = (e.clientY - box.top) / box.height;
+    el.style.setProperty('--light-x', `${x * 100}%`);
+    el.style.setProperty('--light-y', `${y * 100}%`);
+    return { el, x, y };
 };
 
-const ChallengeBanner = () => {
-    return (
-        <button
-            onClick={() => window.location.href = 'https://nh-challenge.vercel.app'}
-            className="w-full flex items-center justify-between p-6 bg-gradient-to-r from-yellow-50 to-orange-50 hover:from-yellow-100 hover:to-orange-100 border border-orange-100 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-95 group"
-        >
-            <div className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full text-white shadow-orange-200 shadow-lg group-hover:scale-110 transition-transform duration-300">
-                    <Trophy size={32} />
-                </div>
-                <div className="text-left">
-                    <h3 className="text-lg font-bold text-gray-800 group-hover:text-orange-700 transition-colors">농심천심 챌린지</h3>
-                    <p className="text-sm text-gray-600">교육원 곳곳에 숨겨진 미션을 찾아라!</p>
-                </div>
-            </div>
-            <div className="text-orange-400 group-hover:translate-x-1 transition-transform">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-            </div>
-        </button>
-    );
+// PC에서 마우스를 올리면 카드가 살짝 떠오르며 마우스 쪽으로 기울어집니다.
+const tilt = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const { el, x, y } = moveLight(e);
+    el.style.transform = `perspective(700px) translateY(-4px) rotateX(${(0.5 - y) * 8}deg) rotateY(${(x - 0.5) * 8}deg)`;
+};
+
+const resetTilt = (e) => {
+    e.currentTarget.style.transform = '';
+};
+
+const GlassButton = ({ className, rise, children, ...props }) => (
+    <button
+        type="button"
+        onPointerDown={moveLight}
+        onPointerMove={tilt}
+        onPointerLeave={resetTilt}
+        className={`glass group w-full text-left text-gray-900 ${className} ${rise.className ?? ''}`}
+        style={rise.style}
+        {...props}
+    >
+        {children}
+    </button>
+);
+
+// 소개 문구는 메뉴보다 천천히 올라가면서 흐려집니다.
+const drawIntro = (el, { y }) => {
+    el.style.transform = `translate3d(0, ${y * 0.4}px, 0)`;
+    el.style.opacity = Math.max(0, 1 - y / 120);
 };
 
 const Home = () => {
+    const navigate = useNavigate();
+    const introRef = useRef(null);
+    const [playIntro] = useState(() => !hasPlayedIntro);
+    useParallax(introRef, drawIntro);
+
+    useEffect(() => {
+        hasPlayedIntro = true;
+    }, []);
+
+    const rise = (order) => (playIntro ? { className: 'rise', style: { animationDelay: `${order * 50}ms` } } : {});
+
     return (
-        <div className="space-y-6">
-            {/* Banner Area */}
-            <div className="text-center py-4">
-                <div className="space-y-2">
-                    <p className="text-xl font-bold text-nh-blue">구례교육원에 스며듦</p>
-                    <p className="text-xs text-gray-600 leading-relaxed">
+        <>
+            {/* 소개 문구: 메뉴와 구분되도록 하늘 위에 따로 배치 */}
+            <section ref={introRef} className="pt-5 pb-11 text-center text-gray-900">
+                <div {...rise(0)}>
+                    <h2 className="text-[1.875rem] leading-tight font-bold tracking-tight">구례교육원에 스며듦</h2>
+                    <span className="block w-9 h-[3px] mx-auto mt-4 mb-4 rounded-full bg-nh-yellow" aria-hidden="true" />
+                    <p className="text-[clamp(0.75rem,3.55vw,0.9375rem)] leading-[1.8] tracking-[-0.03em]">
                         짧게는 이틀, 길게는 2주일 머무는 교육생도<br />
                         1년 365일 중 대부분의 시간을 이곳에서 보내는 직원들도<br />
                         편안함, 성장, 동료애를 느끼는 농협구례교육원이 되길 바라며...
                     </p>
                 </div>
-            </div>
+            </section>
 
-            {/* Main Menu Area */}
-            <div className="space-y-4">
-                {/* Challenge Banner */}
-                <ChallengeBanner />
+            {/* 메뉴 */}
+            <section className="home-sheet relative -mx-4 px-4 pt-5 pb-28 space-y-3">
+                <GlassButton
+                    rise={rise(2)}
+                    onClick={() => window.location.href = 'https://nh-challenge.vercel.app'}
+                    className="flex items-center gap-4 p-4"
+                >
+                    <span className="grid place-items-center w-12 h-12 shrink-0 rounded-2xl bg-nh-yellow text-[#3a2700]">
+                        <Trophy size={26} strokeWidth={1.75} className="transition-transform duration-200 ease-out group-hover:-rotate-12 group-active:-rotate-12" />
+                    </span>
+                    <span className="flex-1">
+                        <span className="block text-[1.0625rem] font-bold">농심천심 챌린지</span>
+                        <span className="block mt-0.5 text-[0.8125rem]">교육원 곳곳에 숨겨진 미션을 찾아라!</span>
+                    </span>
+                    <ChevronRight size={20} className="transition-transform duration-200 ease-out group-hover:translate-x-1" />
+                </GlassButton>
 
-                {/* Grid Menu */}
-                <div className="grid grid-cols-2 gap-4">
-                    <MenuItem
-                        icon={LogOut}
-                        label="외출/외박 신청"
-                        to="/outing"
-                        color="bg-nh-blue"
-                    />
-                    <MenuItem
-                        icon={Map}
-                        label="시설 안내"
-                        to="/facility"
-                        color="bg-nh-green"
-                    />
-                    <MenuItem
-                        icon={Coffee}
-                        label="생활 안내"
-                        to="/life"
-                        color="bg-orange-400"
-                    />
-                    <MenuItem
-                        icon={AlertCircle}
-                        label="건의사항"
-                        to="/suggestions"
-                        color="bg-pink-500"
-                    />
-                    <MenuItem
-                        icon={CheckSquare}
-                        label="퇴실시 주의사항"
-                        to="/bedding"
-                        color="bg-indigo-500"
-                    />
-                    <MenuItem
-                        icon={ClipboardList}
-                        label="수료의견 작성"
-                        to="/survey"
-                        color="bg-purple-600"
-                    />
+                <div className="grid grid-cols-2 gap-3">
+                    {menuItems.map((item, index) => {
+                        const Icon = item.icon;
+                        return (
+                            <GlassButton
+                                key={item.to}
+                                rise={rise(index + 3)}
+                                onClick={() => navigate(item.to)}
+                                className="flex flex-col justify-between h-[6.25rem] p-4"
+                            >
+                                <Icon size={28} strokeWidth={1.75} className={`text-[#00508f] transition-transform duration-200 ease-out ${item.move}`} />
+                                <span className="font-semibold">{item.label}</span>
+                            </GlassButton>
+                        );
+                    })}
                 </div>
-            </div>
-        </div>
+            </section>
+        </>
     );
 };
 

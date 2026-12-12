@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckSquare, Square, AlertCircle } from 'lucide-react';
+import { CheckSquare, Square } from 'lucide-react';
 import beddingGuide from '../assets/bedding_guide_v2.jpg';
 
 const checklistItems = [
@@ -19,22 +19,21 @@ const Bedding = () => {
 
     return (
         <div className="space-y-6">
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <CheckSquare className="text-nh-blue" />
+            <div className="card p-5">
+                <h2 className="page-title mb-4">
                     퇴실 시 주의사항
                 </h2>
 
-                <div className="rounded-lg overflow-hidden mb-6 border border-gray-100">
+                <div className="rounded-xl overflow-hidden mb-4 border border-gray-100">
                     <img src={beddingGuide} alt="퇴실 시 정리 정돈 가이드" className="w-full h-auto object-cover" />
                 </div>
 
-                <div className="space-y-3">
+                <div className="-mx-2 space-y-1">
                     {checklistItems.map((item) => (
                         <button
                             key={item.id}
                             onClick={() => toggleCheck(item.id)}
-                            className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors text-left"
+                            className="w-full flex items-start gap-3 px-2 py-3 rounded-xl hover:bg-gray-50 transition-colors text-left"
                         >
                             <div className={`mt-0.5 ${checked[item.id] ? 'text-nh-green' : 'text-gray-300'}`}>
                                 {checked[item.id] ? <CheckSquare size={24} /> : <Square size={24} />}
@@ -47,7 +46,7 @@ const Bedding = () => {
                 </div>
             </div>
 
-            <div className="text-center text-xs text-gray-400">
+            <div className="text-center text-sm text-gray-500">
                 모든 항목을 확인 후 퇴실해주세요.
             </div>
         </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { callRpc } from '../lib/api';
 import { format } from 'date-fns';
-import { Lock, LogOut, CheckCircle, RefreshCw } from 'lucide-react';
+import { Lock, LogOut, MapPin, Clock, CheckCircle, RefreshCw } from 'lucide-react';
 
 const TOKEN_KEY = 'current_request_token';
 const ADMIN_REFRESH_MS = 10000;
@@ -279,12 +279,13 @@ const Outing = () => {
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center">
-                <h2 className="text-xl font-bold text-gray-800">
+                <h2 className="page-title">
                     {isAdmin ? '외출/외박 관리 (관리자)' : '외출/외박 신청'}
                 </h2>
                 <button
                     onClick={() => isAdmin ? leaveAdmin() : setShowAdminLogin(!showAdminLogin)}
-                    className={`p-2 rounded-full ${isAdmin ? 'bg-nh-blue text-white' : 'text-gray-400 hover:bg-gray-100'}`}
+                    aria-label="관리자"
+                    className={`grid place-items-center w-11 h-11 rounded-full ${isAdmin ? 'bg-nh-blue text-white' : 'text-gray-400 hover:bg-gray-100'}`}
                 >
                     <Lock size={20} />
                 </button>
@@ -292,17 +293,17 @@ const Outing = () => {
 
             {/* Admin Login Modal/Area */}
             {showAdminLogin && !isAdmin && (
-                <div className="bg-gray-100 p-4 rounded-lg flex gap-2">
+                <div className="card p-4 flex gap-2">
                     <input
                         type="password"
                         placeholder="관리자 비밀번호"
-                        className="flex-1 p-2 border rounded"
+                        className="field flex-1 min-w-0"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                     />
                     <button
                         onClick={handleAdminLogin}
-                        className="bg-nh-blue text-white px-4 py-2 rounded font-bold"
+                        className="shrink-0 bg-nh-blue text-white px-5 rounded-xl font-bold"
                     >
                         확인
                     </button>
@@ -312,11 +313,11 @@ const Outing = () => {
             {/* Admin View: Status List & Controls */}
             {isAdmin ? (
                 <div className="space-y-4">
-                    <div className="bg-red-50 border border-red-200 p-4 rounded-lg flex justify-between items-center">
+                    <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex justify-between items-center">
                         <span className="font-bold text-red-700">관리자 기능</span>
                         <button
                             onClick={handleReset}
-                            className="flex items-center gap-2 bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 text-sm"
+                            className="flex items-center gap-2 bg-red-600 text-white px-3.5 min-h-11 rounded-xl font-semibold hover:bg-red-700 text-sm"
                         >
                             <RefreshCw size={16} />
                             데이터 초기화
@@ -329,9 +330,9 @@ const Outing = () => {
                             { type: '외출', color: 'bg-blue-50 border-blue-200 text-blue-700' },
                             { type: '외박', color: 'bg-purple-50 border-purple-200 text-purple-700' }
                         ].map(({ type, color }) => (
-                            <div key={type} className={`border rounded-lg p-3 text-center ${color}`}>
+                            <div key={type} className={`border rounded-2xl p-4 text-center ${color}`}>
                                 <span className="block text-sm font-medium">{type} 중</span>
-                                <span className="block text-2xl font-bold">
+                                <span className="block mt-0.5 text-[1.75rem] leading-tight font-bold">
                                     {loading ? '-' : outings.filter((item) => item.type === type).length}명
                                 </span>
                             </div>
@@ -343,32 +344,32 @@ const Outing = () => {
                         {loading ? (
                             <p className="text-center text-gray-500 py-4">로딩 중...</p>
                         ) : outings.length === 0 ? (
-                            <div className="text-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                            <div className="text-center py-10 rounded-2xl border border-dashed border-gray-300">
                                 <p className="text-gray-400">신청 내역이 없습니다.</p>
                             </div>
                         ) : (
                             outings.map((item) => (
-                                <div key={item.id} className="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex justify-between items-center">
+                                <div key={item.id} className="card p-4 flex justify-between items-center gap-3">
                                     <div>
                                         <div className="flex items-center gap-2 mb-1">
-                                            <span className={`text-xs px-1.5 py-0.5 rounded ${item.type === '외박' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${item.type === '외박' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
                                                 {item.type}
                                             </span>
                                             <span className="font-bold text-gray-800">{item.name}</span>
                                             <span className="text-sm text-gray-500">({item.student_id})</span>
                                         </div>
-                                        <div className="text-xs text-gray-500">
-                                            <span className="mr-2">📍 {item.destination}</span>
-                                            <span>🕒 {format(new Date(item.created_at), 'yyyy-MM-dd HH:mm')} 출발</span>
+                                        <div className="text-[0.8125rem] text-gray-500 space-y-0.5">
+                                            <span className="flex items-center gap-1"><MapPin size={14} className="shrink-0" /> {item.destination}</span>
+                                            <span className="flex items-center gap-1"><Clock size={14} className="shrink-0" /> {format(new Date(item.created_at), 'yyyy-MM-dd HH:mm')} 출발</span>
                                         </div>
                                     </div>
 
                                     {item.status === 'active' ? (
                                         <button
                                             onClick={() => handleAdminReturn(item.id)}
-                                            className="text-nh-blue font-bold text-sm border border-nh-blue px-2 py-1 rounded hover:bg-blue-50"
+                                            className="shrink-0 text-nh-blue font-bold text-sm leading-snug border border-[#a9c3dd] px-3 min-h-11 rounded-xl hover:bg-blue-50"
                                         >
-                                            외출중 (복귀처리)
+                                            외출중<br />(복귀처리)
                                         </button>
                                     ) : (
                                         <div className="flex flex-col items-end">
@@ -389,44 +390,44 @@ const Outing = () => {
                 <>
                     {/* Student View */}
                     {showForm ? (
-                        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
-                                <LogOut size={20} className="text-nh-blue" />
+                        <div className="card p-5">
+                            <h3 className="font-bold text-lg text-gray-900 mb-4">
                                 신청서 작성
                             </h3>
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-xs text-gray-500 mb-1">교번</label>
+                                        <label className="block text-sm font-semibold text-gray-600 mb-2">교번</label>
                                         <input
                                             type="text"
                                             value={formData.studentId}
                                             onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
-                                            className="w-full p-2 border border-gray-200 rounded focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none transition-colors"
+                                            className="field"
                                             placeholder="예: 12"
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs text-gray-500 mb-1">성명</label>
+                                        <label className="block text-sm font-semibold text-gray-600 mb-2">성명</label>
                                         <input
                                             type="text"
                                             value={formData.name}
                                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full p-2 border border-gray-200 rounded focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none transition-colors"
+                                            className="field"
                                             placeholder="홍길동"
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs text-gray-500 mb-1">구분</label>
-                                    <div className="flex gap-2">
+                                    <label className="block text-sm font-semibold text-gray-600 mb-2">구분</label>
+                                    <div className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
                                         {['외출', '외박'].map((type) => (
                                             <button
                                                 key={type}
                                                 type="button"
                                                 onClick={() => setFormData({ ...formData, type })}
-                                                className={`flex-1 py-2 rounded border ${formData.type === type ? 'bg-nh-blue text-white border-nh-blue' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                                                aria-pressed={formData.type === type}
+                                                className={`min-h-11 rounded-[0.625rem] transition-colors ${formData.type === type ? 'bg-nh-blue text-white font-bold shadow-sm' : 'text-gray-600 hover:bg-white/60'}`}
                                             >
                                                 {type}
                                             </button>
@@ -435,12 +436,12 @@ const Outing = () => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs text-gray-500 mb-1">목적지</label>
+                                    <label className="block text-sm font-semibold text-gray-600 mb-2">목적지</label>
                                     <input
                                         type="text"
                                         value={formData.destination}
                                         onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
-                                        className="w-full p-2 border border-gray-200 rounded focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none transition-colors"
+                                        className="field"
                                         placeholder="예: 구례읍"
                                     />
                                 </div>
@@ -448,26 +449,26 @@ const Outing = () => {
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className={`w-full text-white py-3 rounded-lg font-bold transition-colors shadow-sm active:scale-[0.98] ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : 'bg-nh-green hover:bg-green-600'}`}
+                                    className="btn-primary"
                                 >
                                     {isSubmitting ? '처리 중...' : '출발하기 (신청)'}
                                 </button>
                                 {!isTimeAllowed() && (
-                                    <p className="text-xs text-red-500 text-center mt-2">
+                                    <p className="text-sm text-red-600 text-center">
                                         * 현재는 신청 가능 시간이 아닙니다 (18:00 ~ 22:55)
                                     </p>
                                 )}
 
-                                <div className="border-t border-gray-100 pt-4 space-y-2">
+                                <div className="border-t border-gray-100 pt-5 space-y-3">
                                     <button
                                         type="button"
                                         onClick={handleFind}
                                         disabled={isFinding}
-                                        className="w-full border border-nh-blue text-nh-blue bg-white py-3 rounded-lg font-bold hover:bg-blue-50 transition-colors active:scale-[0.98] disabled:opacity-50"
+                                        className="btn-outline disabled:opacity-50"
                                     >
                                         {isFinding ? '찾는 중...' : '이미 외출 중이신가요? 복귀하기'}
                                     </button>
-                                    <p className="text-xs text-gray-500 text-center">
+                                    <p className="text-[0.8125rem] text-gray-500 text-center">
                                         교번과 성명만 입력하고 누르세요. (시간 제한 없음)
                                     </p>
                                 </div>
@@ -476,12 +477,12 @@ const Outing = () => {
                     ) : (
                         /* Active Status View (Return Mode) */
                         <div className="space-y-4">
-                            <div className="bg-blue-50 border border-blue-200 p-6 rounded-xl text-center space-y-4">
-                                <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full shadow-sm mb-2">
-                                    <span className="text-3xl">🏃</span>
+                            <div className="card p-6 text-center space-y-5">
+                                <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-50 text-nh-blue rounded-full mb-1">
+                                    <LogOut size={28} strokeWidth={1.75} />
                                 </div>
                                 <div>
-                                    <h3 className="text-xl font-bold text-gray-800 mb-1">
+                                    <h3 className="page-title mb-1">
                                         {currentRequestData?.type} 중입니다
                                     </h3>
                                     <p className="text-gray-500 text-sm">
@@ -489,7 +490,7 @@ const Outing = () => {
                                     </p>
                                 </div>
 
-                                <div className="bg-white p-4 rounded-lg text-left space-y-2 text-sm text-gray-600">
+                                <div className="bg-gray-50 p-4 rounded-xl text-left space-y-2.5 text-[0.9375rem] text-gray-600">
                                     <div className="flex justify-between">
                                         <span>신청자</span>
                                         <span className="font-bold text-gray-800">{currentRequestData?.name} ({currentRequestData?.student_id})</span>
@@ -508,7 +509,7 @@ const Outing = () => {
 
                                 <button
                                     onClick={handleReturn}
-                                    className="w-full bg-nh-blue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2"
+                                    className="btn-primary"
                                 >
                                     <CheckCircle size={20} />
                                     복귀하기

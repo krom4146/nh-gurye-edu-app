@@ -93,10 +93,10 @@ const Survey = () => {
 
   if (isLocked) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 space-y-6 bg-white/85 backdrop-blur-md border border-white/40 shadow-sm rounded-2xl m-4 animate-in fade-in duration-500">
+      <div className="flex flex-col items-center justify-center py-14 px-5 space-y-6 card animate-in fade-in duration-500">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-black text-gray-800">
-            🔒 수료의견 작성
+          <h1 className="page-title">
+            수료의견 작성
           </h1>
           <p className="text-sm text-gray-500 mt-2">안내받은 비밀번호 4자리를 입력해 주세요.</p>
         </div>
@@ -135,7 +135,7 @@ const Survey = () => {
           </div>
           <button
             type="submit"
-            className="w-full bg-nh-blue text-white font-bold py-3.5 rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-sm text-lg"
+            className="btn-primary"
           >
             확인
           </button>
@@ -146,7 +146,7 @@ const Survey = () => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 space-y-4 bg-white/70 backdrop-blur-md rounded-2xl m-4">
+      <div className="flex flex-col items-center justify-center py-20 space-y-4 card">
         <Loader2 className="animate-spin text-nh-blue" size={48} />
         <p className="text-gray-600 font-medium animate-pulse">설문 정보를 불러오는 중입니다...</p>
       </div>
@@ -155,7 +155,7 @@ const Survey = () => {
 
   if (error) {
     return (
-      <div className="text-center py-20 bg-white/70 backdrop-blur-md rounded-2xl m-4 border border-red-100">
+      <div className="text-center py-20 card px-5">
         <p className="text-red-500 font-medium mb-2">데이터 로드 실패</p>
         <p className="text-sm text-gray-500">{error}</p>
       </div>
@@ -165,7 +165,7 @@ const Survey = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-8">
       {/* 경고 배너 */}
-      <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4">
+      <div className="bg-red-50 border border-red-200 rounded-2xl p-4 mb-4">
         <p className="text-red-600 font-bold flex items-start sm:items-center gap-2 text-sm sm:text-base leading-snug">
           <span className="text-lg">🚨</span>
           <span>주의: 본인이 소속된 [해당 반]의 버튼만 선택하여 딱 1번만 제출해 주세요! (다른 반 중복 작성 절대 금지)</span>
@@ -173,7 +173,7 @@ const Survey = () => {
       </div>
 
       {surveyList.map((survey, index) => (
-        <div key={index} className="bg-white/85 backdrop-blur-sm border border-white/40 shadow-sm rounded-2xl p-4 space-y-4">
+        <div key={index} className="card p-5 space-y-4">
           {/* Compact Title Area */}
           <div className="flex flex-col items-center text-center space-y-2 pb-3 border-b border-gray-100">
             <div className="flex items-center gap-1.5">
@@ -182,7 +182,7 @@ const Survey = () => {
               </div>
               <span className="text-xs font-bold text-nh-blue tracking-wider">수료 의견 작성</span>
             </div>
-            <h1 className="text-lg sm:text-xl font-black text-gray-800 break-keep leading-tight px-2">
+            <h1 className="text-xl font-bold text-gray-900 break-keep leading-tight px-2">
               {survey.courseName}
             </h1>
           </div>
@@ -193,36 +193,36 @@ const Survey = () => {
               href={survey.overallLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between w-full bg-white hover:bg-gray-50 border border-gray-200 p-4 rounded-xl transition-all shadow-sm active:scale-95 group"
+              className="flex items-center justify-between w-full bg-white hover:bg-gray-50 border border-gray-200 p-4 rounded-xl transition-[background-color,transform] active:scale-[0.98] group"
             >
               <div className="flex items-center gap-3">
-                <div className="bg-green-50 p-2.5 rounded-full text-nh-green group-hover:scale-110 transition-transform">
+                <div className="bg-blue-50 p-2.5 rounded-xl text-nh-blue group-hover:scale-110 transition-transform">
                   <ClipboardList size={22} />
                 </div>
                 <div className="text-left">
                   <h2 className="text-base font-bold text-gray-800">전체 수료의견</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">과정 전반 평가</p>
+                  <p className="text-sm text-gray-500 mt-0.5">과정 전반 평가</p>
                 </div>
               </div>
-              <ExternalLink className="text-gray-300 group-hover:text-nh-green transition-colors" size={20} />
+              <ExternalLink className="text-gray-400 group-hover:text-nh-blue transition-colors" size={20} />
             </a>
 
             <a
               href={survey.instructorLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between w-full bg-white hover:bg-gray-50 border border-gray-200 p-4 rounded-xl transition-all shadow-sm active:scale-95 group"
+              className="flex items-center justify-between w-full bg-white hover:bg-gray-50 border border-gray-200 p-4 rounded-xl transition-[background-color,transform] active:scale-[0.98] group"
             >
               <div className="flex items-center gap-3">
-                <div className="bg-orange-50 p-2.5 rounded-full text-orange-500 group-hover:scale-110 transition-transform">
+                <div className="bg-[#fff3d1] p-2.5 rounded-xl text-[#8a5a00] group-hover:scale-110 transition-transform">
                   <Star size={22} />
                 </div>
                 <div className="text-left">
                   <h2 className="text-base font-bold text-gray-800">강사별 만족도</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">강의 및 강사 평가</p>
+                  <p className="text-sm text-gray-500 mt-0.5">강의 및 강사 평가</p>
                 </div>
               </div>
-              <ExternalLink className="text-gray-300 group-hover:text-orange-500 transition-colors" size={20} />
+              <ExternalLink className="text-gray-400 group-hover:text-[#8a5a00] transition-colors" size={20} />
             </a>
           </div>
         </div>

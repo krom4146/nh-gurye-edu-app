@@ -54,17 +54,17 @@ const PWAInstallPrompt = () => {
     if (!isVisible) return null;
 
     return (
-        <div className="fixed bottom-4 left-4 right-4 z-50 bg-white rounded-xl shadow-2xl p-4 border border-gray-200 animate-in slide-in-from-bottom duration-500">
+        <div className="fixed bottom-4 left-4 right-4 z-50 bg-white rounded-2xl shadow-2xl p-4 max-w-md mx-auto border border-gray-200 animate-in slide-in-from-bottom duration-500">
             <button
                 onClick={() => setIsVisible(false)}
-                className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
+                className="absolute top-1 right-1 grid place-items-center w-11 h-11 text-gray-500 hover:text-gray-700"
             >
                 <X size={20} />
             </button>
 
             <div className="flex items-start gap-4 pr-6">
-                <div className="bg-green-100 p-3 rounded-lg shrink-0">
-                    {isIOS ? <Share className="text-green-600" size={24} /> : <Download className="text-green-600" size={24} />}
+                <div className="bg-blue-50 p-3 rounded-xl shrink-0">
+                    {isIOS ? <Share className="text-nh-blue" size={24} /> : <Download className="text-nh-blue" size={24} />}
                 </div>
 
                 <div className="flex-1">
@@ -82,7 +82,7 @@ const PWAInstallPrompt = () => {
                             </p>
                             <button
                                 onClick={handleInstallClick}
-                                className="w-full bg-green-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors active:bg-green-800"
+                                className="btn-primary"
                             >
                                 설치하기
                             </button>

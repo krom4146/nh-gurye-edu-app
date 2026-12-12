@@ -161,7 +161,7 @@ const Facility = () => {
 
             {/* Bottom Sheet */}
             <div
-                className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-4px_20px_rgba(0,0,0,0.1)] z-50 transform transition-transform duration-300 ease-out ${selectedFacility ? 'translate-y-0' : 'translate-y-full'
+                className={`absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-[0_-4px_20px_rgba(0,0,0,0.1)] z-50 transform transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] ${selectedFacility ? 'translate-y-0' : 'translate-y-full'
                     }`}
             >
                 {selectedFacility && (
@@ -172,14 +172,14 @@ const Facility = () => {
                         {/* Header */}
                         <div className="flex justify-between items-start mb-4">
                             <div>
-                                <span className="inline-block px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded-md mb-2">
+                                <span className="inline-block px-2.5 py-1 bg-blue-50 text-nh-blue text-xs font-semibold rounded-md mb-2">
                                     {selectedFacility.category} • {selectedFacility.location}
                                 </span>
                                 <h3 className="text-2xl font-bold text-gray-900">{selectedFacility.name}</h3>
                             </div>
                             <button
                                 onClick={() => setSelectedFacility(null)}
-                                className="p-2 bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
+                                className="grid place-items-center w-11 h-11 bg-gray-50 rounded-full text-gray-500 hover:bg-gray-100 transition-colors"
                             >
                                 <X size={20} />
                             </button>

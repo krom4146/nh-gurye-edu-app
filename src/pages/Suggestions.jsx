@@ -245,19 +245,19 @@ const Suggestions = () => {
         <div className="space-y-4">
             {/* Header */}
             <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center">
                     {view !== 'list' && (
-                        <button onClick={() => setView('list')} className="p-1 hover:bg-gray-100 rounded">
+                        <button onClick={() => setView('list')} className="grid place-items-center w-11 h-11 -ml-3 hover:bg-gray-100 rounded-full" aria-label="목록으로">
                             <ChevronLeft size={24} />
                         </button>
                     )}
-                    <h2 className="text-xl font-bold text-gray-800">건의사항 게시판</h2>
+                    <h2 className="page-title">건의사항 게시판</h2>
                 </div>
                 <div className="flex items-center gap-2">
                     {view === 'list' && (
                         <button
                             onClick={() => setView('write')}
-                            className="bg-nh-blue text-white px-3 py-2 rounded-lg text-sm font-bold flex items-center gap-1 shadow-sm hover:bg-blue-700"
+                            className="bg-nh-blue text-white px-4 min-h-11 rounded-xl text-[0.9375rem] font-bold flex items-center gap-1.5 hover:bg-nh-blue-dark transition-colors"
                         >
                             <PenTool size={16} />
                             글쓰기
@@ -265,7 +265,8 @@ const Suggestions = () => {
                     )}
                     <button
                         onClick={openAdminLogin}
-                        className={`p-2 rounded-full ${isAdmin ? 'bg-nh-blue text-white' : 'text-gray-400 hover:bg-gray-100'}`}
+                        aria-label="관리자"
+                        className={`grid place-items-center w-11 h-11 rounded-full ${isAdmin ? 'bg-nh-blue text-white' : 'text-gray-400 hover:bg-gray-100'}`}
                     >
                         <Lock size={20} />
                     </button>
@@ -274,11 +275,11 @@ const Suggestions = () => {
 
             {/* Admin Controls */}
             {isAdmin && view === 'list' && (
-                <div className="bg-red-50 border border-red-200 p-3 rounded-lg flex justify-between items-center mb-4">
+                <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex justify-between items-center mb-4">
                     <span className="font-bold text-red-700 text-sm">관리자 모드</span>
                     <button
                         onClick={handleReset}
-                        className="flex items-center gap-1 bg-red-600 text-white px-3 py-1.5 rounded hover:bg-red-700 text-xs font-bold"
+                        className="flex items-center gap-1 bg-red-600 text-white px-3.5 min-h-11 rounded-xl hover:bg-red-700 text-sm font-bold"
                     >
                         <RefreshCw size={14} />
                         게시판 초기화
@@ -292,7 +293,7 @@ const Suggestions = () => {
                     {loading ? (
                         <p className="text-center text-gray-500 py-8">로딩 중...</p>
                     ) : suggestions.length === 0 ? (
-                        <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                        <div className="text-center py-14 rounded-2xl border border-dashed border-gray-300">
                             <p className="text-gray-400">등록된 건의사항이 없습니다.</p>
                         </div>
                     ) : (
@@ -300,7 +301,7 @@ const Suggestions = () => {
                             <div
                                 key={post.id}
                                 onClick={() => handlePostClick(post)}
-                                className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 active:scale-[0.99] transition-transform cursor-pointer"
+                                className="card p-4 active:scale-[0.99] transition-transform cursor-pointer"
                             >
                                 <div className="flex justify-between items-start mb-1">
                                     <h3 className="font-bold text-gray-800 line-clamp-1 flex-1">
@@ -308,17 +309,17 @@ const Suggestions = () => {
                                     </h3>
                                     {post.is_secret && <Lock size={16} className="text-gray-400 ml-2 flex-shrink-0" />}
                                 </div>
-                                <div className="flex justify-between items-center text-xs text-gray-500">
+                                <div className="flex justify-between items-center text-[0.8125rem] text-gray-500">
                                     <span>{format(new Date(post.created_at), 'yyyy-MM-dd HH:mm')}</span>
                                     <div className="flex gap-2 items-center">
                                         {post.has_reply && (
-                                            <span className="text-nh-blue font-medium">답변완료</span>
+                                            <span className="text-nh-blue font-semibold">답변완료</span>
                                         )}
-                                        {post.is_secret && <span className="text-orange-500">비밀글</span>}
+                                        {post.is_secret && <span className="text-orange-700">비밀글</span>}
                                         {isAdmin && (
                                             <button
                                                 onClick={(e) => handleDelete(e, post.id)}
-                                                className="flex items-center gap-1 text-red-600 bg-red-50 hover:bg-red-100 px-2 py-0.5 rounded transition-colors ml-1 border border-red-100"
+                                                className="flex items-center gap-1 text-red-600 bg-red-50 hover:bg-red-100 px-3 min-h-9 rounded-lg font-semibold transition-colors ml-1 border border-red-100"
                                             >
                                                 <Trash2 size={12} /> 삭제
                                             </button>
@@ -333,38 +334,38 @@ const Suggestions = () => {
 
             {/* Write View */}
             {view === 'write' && (
-                <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+                <div className="card p-5">
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
-                            <label className="block text-sm font-bold text-gray-700 mb-1">제목</label>
+                            <label className="block text-sm font-semibold text-gray-600 mb-2">제목</label>
                             <input
                                 type="text"
                                 value={formData.title}
                                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                className="w-full p-3 border border-gray-200 rounded-lg focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none"
+                                className="field"
                                 placeholder="제목을 입력하세요"
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-bold text-gray-700 mb-1">내용</label>
+                            <label className="block text-sm font-semibold text-gray-600 mb-2">내용</label>
                             <textarea
                                 value={formData.content}
                                 onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                                className="w-full p-3 border border-gray-200 rounded-lg h-40 resize-none focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none"
+                                className="field h-40 resize-none"
                                 placeholder="내용을 입력하세요"
                             />
                         </div>
 
-                        <div className="bg-gray-50 p-3 rounded-lg space-y-3">
+                        <div className="bg-gray-50 p-4 rounded-xl space-y-3">
                             <div className="flex items-center gap-2">
                                 <input
                                     type="checkbox"
                                     id="isSecret"
                                     checked={formData.isSecret}
                                     onChange={(e) => setFormData({ ...formData, isSecret: e.target.checked })}
-                                    className="w-4 h-4 text-nh-blue rounded border-gray-300 focus:ring-nh-blue"
+                                    className="w-5 h-5 accent-nh-blue"
                                 />
-                                <label htmlFor="isSecret" className="text-sm font-medium text-gray-700 select-none cursor-pointer">
+                                <label htmlFor="isSecret" className="font-medium text-gray-700 select-none cursor-pointer">
                                     비밀글로 작성하기
                                 </label>
                             </div>
@@ -375,7 +376,7 @@ const Suggestions = () => {
                                         type="password"
                                         value={formData.password}
                                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                                        className="w-full p-2 border border-gray-200 rounded bg-white text-sm"
+                                        className="field"
                                         placeholder="비밀번호 설정 (필수)"
                                     />
                                     <p className="text-xs text-gray-500 mt-1">* 관리자와 본인만 확인할 수 있습니다.</p>
@@ -386,7 +387,7 @@ const Suggestions = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full bg-nh-blue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                            className="btn-primary"
                         >
                             <Send size={18} />
                             {isSubmitting ? '등록 중...' : '등록하기'}
@@ -397,13 +398,13 @@ const Suggestions = () => {
 
             {/* Detail View */}
             {view === 'detail' && selectedPost && (
-                <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 space-y-4">
+                <div className="card p-5 space-y-4">
                     <div className="border-b border-gray-100 pb-3">
                         <h3 className="text-lg font-bold text-gray-800 mb-1">{selectedPost.title}</h3>
                         <div className="flex items-center gap-2 text-xs text-gray-500">
                             <span>{format(new Date(selectedPost.created_at), 'yyyy-MM-dd HH:mm')}</span>
                             {selectedPost.is_secret && (
-                                <span className="flex items-center gap-1 text-orange-500 bg-orange-50 px-1.5 py-0.5 rounded">
+                                <span className="flex items-center gap-1 text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded">
                                     <Lock size={10} /> 비밀글
                                 </span>
                             )}
@@ -426,14 +427,14 @@ const Suggestions = () => {
                                     <textarea
                                         value={replyContent}
                                         onChange={(e) => setReplyContent(e.target.value)}
-                                        className="w-full p-3 border border-gray-200 rounded-lg h-32 resize-none focus:border-nh-blue focus:ring-1 focus:ring-nh-blue outline-none bg-gray-50"
+                                        className="field h-32 resize-none"
                                         placeholder="관리자 답변을 입력하세요..."
                                     />
                                     <div className="flex justify-end">
                                         <button
                                             onClick={handleReplySubmit}
                                             disabled={isSubmittingReply}
-                                            className="bg-nh-blue text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
+                                            className="bg-nh-blue text-white px-5 min-h-11 rounded-xl font-bold hover:bg-nh-blue-dark disabled:opacity-50"
                                         >
                                             {isSubmittingReply ? '등록 중...' : '답변 등록'}
                                         </button>
@@ -451,7 +452,7 @@ const Suggestions = () => {
                     )}
                     <button
                         onClick={() => setView('list')}
-                        className="w-full border border-gray-300 text-gray-600 py-2.5 rounded-lg font-medium hover:bg-gray-50"
+                        className="w-full min-h-12 border border-gray-200 text-gray-600 rounded-xl font-semibold hover:bg-gray-50"
                     >
                         목록으로 돌아가기
                     </button>
@@ -461,9 +462,9 @@ const Suggestions = () => {
             {/* Password Prompt Modal */}
             {showPasswordPrompt && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white w-full max-w-xs p-6 rounded-xl shadow-xl animate-in zoom-in-95 duration-200">
+                    <div className="bg-white w-full max-w-xs p-6 rounded-2xl shadow-xl animate-in zoom-in-95 duration-200">
                         <div className="text-center mb-4">
-                            <div className="inline-flex items-center justify-center w-12 h-12 bg-orange-100 text-orange-500 rounded-full mb-2">
+                            <div className="inline-flex items-center justify-center w-12 h-12 bg-blue-50 text-nh-blue rounded-full mb-2">
                                 <Lock size={24} />
                             </div>
                             <h3 className="text-lg font-bold text-gray-800">
@@ -475,7 +476,7 @@ const Suggestions = () => {
                             type="password"
                             value={inputPassword}
                             onChange={(e) => setInputPassword(e.target.value)}
-                            className="w-full p-3 border border-gray-200 rounded-lg mb-3 text-center text-lg tracking-widest"
+                            className="field mb-3 text-center text-lg tracking-widest"
                             placeholder="****"
                             autoFocus
                         />
@@ -485,13 +486,13 @@ const Suggestions = () => {
                                     setShowPasswordPrompt(false);
                                     setShowAdminLogin(false);
                                 }}
-                                className="flex-1 py-2.5 text-gray-500 bg-gray-100 rounded-lg font-medium hover:bg-gray-200"
+                                className="flex-1 min-h-12 text-gray-600 bg-gray-100 rounded-xl font-semibold hover:bg-gray-200"
                             >
                                 취소
                             </button>
                             <button
                                 onClick={verifyPassword}
-                                className="flex-1 py-2.5 text-white bg-nh-blue rounded-lg font-bold hover:bg-blue-700"
+                                className="flex-1 min-h-12 text-white bg-nh-blue rounded-xl font-bold hover:bg-nh-blue-dark"
                             >
                                 확인
                             </button>
