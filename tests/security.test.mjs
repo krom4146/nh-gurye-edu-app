@@ -226,3 +226,51 @@ test('01_functions.sql만 적용한 상태에서는 기존 앱이 계속 동작�
     assert.equal((await db.asAnon('select * from stay_requests')).length, 1);
     await db.close();
 });
+
+// ---------------------------------------------------------------- 테이블 잠금
+const DIRECT_ACCESS = ['stay_requests', 'suggestions'].flatMap((table) => [
+    `select * from ${table}`,
+    `insert into ${table} (created_at) values (now())`,
+    `update ${table} set created_at = now() where id is not null`,
+    `delete from ${table} where id is not null`,
+]);
+
+test('잠금 후에는 테이블을 직접 읽거나 쓸 수 없다', async () => {
+    const db = await createDb({ lockdown: true });
+    for (const sql of DIRECT_ACCESS) await assert.rejects(db.asAnon(sql), { code: '42501' }, sql);
+    await db.close();
+});
+
+test('비공개 영역은 잠금 전에도 접근할 수 없다', async () => {
+    const db = await createDb();
+    for (const sql of [
+        'select * from app_private.admin_config',
+        "select app_private.set_admin_password('attacker-password')",
+        'select app_private.suggestion_list(true)',
+    ]) await assert.rejects(db.asAnon(sql), { code: '42501' }, sql);
+    await db.close();
+});
+
+test('잠금 시 기존 정책과 실시간 발행이 제거되고 평문 비밀번호가 암호화된다', async () => {
+    const db = await createDb({ lockdown: true, seed: `insert into suggestions (title, content, is_secret, password)
+        values ('옛글', '옛내용', true, '4821'), ('일반', '내용', false, null);` });
+    assert.deepEqual(await db.asOwner("select policyname from pg_policies where schemaname = 'public'"), []);
+    assert.deepEqual(await db.asOwner("select tablename from pg_publication_tables where pubname = 'supabase_realtime'"), []);
+    const rows = await db.asOwner('select password from suggestions order by id');
+    assert.match(rows[0].password, /^\$2/);
+    assert.equal(rows[1].password, null);
+    await db.close();
+});
+
+test('02_lockdown.sql은 다시 실행해도 안전하다', async () => {
+    const db = await createDb({ lockdown: true, seed: "insert into suggestions (title, content, is_secret, password) values ('옛글', '옛내용', true, '4821');" });
+    await db.applyLockdown();
+    assert.equal((await read(db, 1, '4821')).status, 'ok');
+    await db.close();
+});
+
+test('관리자 비밀번호를 설정하지 않으면 잠금이 실행되지 않는다', async () => {
+    const db = await createDb({ adminPassword: null });
+    await assert.rejects(db.applyLockdown(), /관리자 비밀번호/);
+    await db.close();
+});
