@@ -1,18 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { callRpc } from '../lib/api';
 import { format } from 'date-fns';
 import { Lock, PenTool, ChevronLeft, Send, RefreshCw, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 const Suggestions = () => {
-    const navigate = useNavigate();
     const [suggestions, setSuggestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [view, setView] = useState('list'); // 'list', 'write', 'detail'
     const [selectedPost, setSelectedPost] = useState(null);
 
     // Admin State
-    const [isAdmin, setIsAdmin] = useState(false);
+    // 관리자 비밀번호는 메모리에만 보관하고, 확인은 매번 DB에서 합니다.
+    const [adminPassword, setAdminPassword] = useState(null);
+    const isAdmin = adminPassword !== null;
     const [showAdminLogin, setShowAdminLogin] = useState(false);
 
     // Write Form State
@@ -32,21 +32,29 @@ const Suggestions = () => {
     const [replyContent, setReplyContent] = useState('');
     const [isSubmittingReply, setIsSubmittingReply] = useState(false);
 
-    // Fetch Suggestions
+    // 관리자 비밀번호가 바뀐 경우 관리자 모드를 해제합니다.
+    const handleAdminError = React.useCallback((error, message) => {
+        console.error("Admin request failed:", error);
+        if (error.unauthorized) {
+            setAdminPassword(null);
+            alert('관리자 인증이 만료되었습니다. 다시 로그인해주세요.');
+        } else if (message) {
+            alert(message);
+        }
+    }, []);
+
+    // Fetch Suggestions (비밀글의 제목과 내용은 목록에 포함되지 않습니다)
     const fetchSuggestions = React.useCallback(async () => {
         setLoading(true);
-        const { data, error } = await supabase
-            .from('suggestions')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-        if (error) {
-            console.error("Error fetching suggestions:", error);
-        } else {
-            setSuggestions(data || []);
+        try {
+            setSuggestions(adminPassword === null
+                ? await callRpc('list_suggestions')
+                : await callRpc('admin_list_suggestions', { p_admin_password: adminPassword }));
+        } catch (error) {
+            handleAdminError(error);
         }
         setLoading(false);
-    }, []);
+    }, [adminPassword, handleAdminError]);
 
     useEffect(() => {
         fetchSuggestions();
@@ -65,16 +73,12 @@ const Suggestions = () => {
         }
 
         try {
-            const { error } = await supabase
-                .from('suggestions')
-                .insert([{
-                    title: formData.title,
-                    content: formData.content,
-                    is_secret: formData.isSecret,
-                    password: formData.isSecret ? formData.password : null
-                }]);
-
-            if (error) throw error;
+            await callRpc('create_suggestion', {
+                p_title: formData.title,
+                p_content: formData.content,
+                p_is_secret: formData.isSecret,
+                p_password: formData.isSecret ? formData.password : null
+            });
 
             alert('등록되었습니다.');
             setFormData({ title: '', content: '', isSecret: false, password: '' });
@@ -86,6 +90,31 @@ const Suggestions = () => {
         }
     };
 
+    // 글 내용은 열 때마다 DB에서 받아옵니다. 열렸으면 true를 돌려줍니다.
+    const openPost = async (id, password) => {
+        try {
+            const { status, post } = await callRpc('read_suggestion', { p_id: id, p_password: password });
+            if (status === 'ok') {
+                setSelectedPost(post);
+                setReplyContent(post.admin_reply || '');
+                setView('detail');
+                return true;
+            }
+            if (status === 'wrong_password') {
+                alert('비밀번호가 일치하지 않습니다.');
+            } else if (status === 'locked') {
+                alert('비밀번호를 여러 번 잘못 입력했습니다. 10분 후 다시 시도해주세요.');
+            } else {
+                alert('삭제된 글입니다.');
+                fetchSuggestions();
+            }
+        } catch (error) {
+            console.error("Error reading suggestion:", error);
+            alert('오류가 발생했습니다.');
+        }
+        return false;
+    };
+
     // Handle Post Click
     const handlePostClick = (post) => {
         if (post.is_secret) {
@@ -93,41 +122,35 @@ const Suggestions = () => {
             setInputPassword('');
             setShowPasswordPrompt(true);
         } else {
-            setSelectedPost(post);
-            setReplyContent(post.admin_reply || '');
-            setView('detail');
+            openPost(post.id, null);
         }
     };
 
     // Handle Password Verification
-    const verifyPassword = () => {
+    const verifyPassword = async () => {
         if (showAdminLogin) {
-            if (inputPassword === 'nacf1660') {
-                setIsAdmin(true);
-                setShowAdminLogin(false);
-                setShowPasswordPrompt(false);
-                alert('관리자 모드가 활성화되었습니다.');
-            } else {
-                alert('관리자 비밀번호가 일치하지 않습니다.');
+            try {
+                if (await callRpc('admin_verify', { p_admin_password: inputPassword })) {
+                    setAdminPassword(inputPassword);
+                    setShowAdminLogin(false);
+                    setShowPasswordPrompt(false);
+                    alert('관리자 모드가 활성화되었습니다.');
+                } else {
+                    alert('관리자 비밀번호가 일치하지 않습니다.');
+                }
+            } catch (error) {
+                console.error("Error verifying admin password:", error);
+                alert('오류가 발생했습니다.');
             }
             return;
         }
 
         if (!pendingPost) return;
 
-        // Security logic: 
-        // Allow if the password matches the post's password or the master admin password
-        const isPostPasswordCorrect = inputPassword === pendingPost.password;
-        const isMasterPasswordCorrect = inputPassword === 'nacf1660';
-
-        if (isPostPasswordCorrect || isMasterPasswordCorrect) {
-            setSelectedPost(pendingPost);
-            setReplyContent(pendingPost.admin_reply || '');
-            setView('detail');
+        // DB에서 작성자 비밀번호 또는 관리자 비밀번호와 일치하는지 확인합니다.
+        if (await openPost(pendingPost.id, inputPassword)) {
             setShowPasswordPrompt(false);
             setPendingPost(null);
-        } else {
-            alert('비밀번호가 일치하지 않습니다.');
         }
     };
 
@@ -136,18 +159,12 @@ const Suggestions = () => {
         if (!window.confirm('정말로 모든 건의사항을 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) return;
 
         try {
-            const { error } = await supabase
-                .from('suggestions')
-                .delete()
-                .neq('id', 0); // Delete all
-
-            if (error) throw error;
+            await callRpc('admin_reset_suggestions', { p_admin_password: adminPassword });
 
             alert('모든 건의사항이 삭제되었습니다.');
             fetchSuggestions();
         } catch (error) {
-            console.error("Error resetting suggestions:", error);
-            alert('초기화 중 오류가 발생했습니다.');
+            handleAdminError(error, '초기화 중 오류가 발생했습니다.');
         }
     };
 
@@ -157,18 +174,12 @@ const Suggestions = () => {
         if (!window.confirm("정말 이 건의사항을 삭제하시겠습니까?")) return;
 
         try {
-            const { error } = await supabase
-                .from('suggestions')
-                .delete()
-                .eq('id', id);
-
-            if (error) throw error;
+            await callRpc('admin_delete_suggestion', { p_admin_password: adminPassword, p_id: id });
 
             alert('삭제되었습니다.');
             fetchSuggestions();
         } catch (error) {
-            console.error("Error deleting suggestion:", error);
-            alert('삭제 중 오류가 발생했습니다.');
+            handleAdminError(error, '삭제 중 오류가 발생했습니다.');
         }
     };
 
@@ -181,15 +192,11 @@ const Suggestions = () => {
 
         setIsSubmittingReply(true);
         try {
-            const { error } = await supabase
-                .from('suggestions')
-                .update({
-                    admin_reply: replyContent,
-                    admin_reply_created_at: new Date().toISOString()
-                })
-                .eq('id', selectedPost.id);
-
-            if (error) throw error;
+            await callRpc('admin_reply_suggestion', {
+                p_admin_password: adminPassword,
+                p_id: selectedPost.id,
+                p_reply: replyContent
+            });
 
             alert('답변이 등록되었습니다.');
 
@@ -203,13 +210,12 @@ const Suggestions = () => {
             // Update list state
             setSuggestions(suggestions.map(s =>
                 s.id === selectedPost.id
-                    ? { ...s, admin_reply: replyContent, admin_reply_created_at: new Date().toISOString() }
+                    ? { ...s, has_reply: true }
                     : s
             ));
 
         } catch (error) {
-            console.error("Error submitting reply:", error);
-            alert('답변 등록 중 오류가 발생했습니다.');
+            handleAdminError(error, '답변 등록 중 오류가 발생했습니다.');
         } finally {
             setIsSubmittingReply(false);
         }
@@ -217,7 +223,7 @@ const Suggestions = () => {
 
     const openAdminLogin = () => {
         if (isAdmin) {
-            setIsAdmin(false);
+            setAdminPassword(null);
             alert('관리자 모드가 해제되었습니다.');
         } else {
             setInputPassword('');
@@ -296,7 +302,7 @@ const Suggestions = () => {
                                 <div className="flex justify-between items-center text-xs text-gray-500">
                                     <span>{format(new Date(post.created_at), 'yyyy-MM-dd HH:mm')}</span>
                                     <div className="flex gap-2 items-center">
-                                        {post.admin_reply && (
+                                        {post.has_reply && (
                                             <span className="text-nh-blue font-medium">답변완료</span>
                                         )}
                                         {post.is_secret && <span className="text-orange-500">비밀글</span>}

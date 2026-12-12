@@ -274,3 +274,12 @@ test('관리자 비밀번호를 설정하지 않으면 잠금이 실행되지 �
     await assert.rejects(db.applyLockdown(), /관리자 비밀번호/);
     await db.close();
 });
+
+test('README 순서대로 새로 설치하면 동작하고 직접 접근은 막힌다', async () => {
+    const db = await createDb({ schema: '../suggestions_schema.sql', lockdown: true });
+    const { token } = await db.rpc('request_outing', outing('12', '홍길동'));
+    assert.equal((await db.rpc('return_outing', { p_token: token })).status, 'returned');
+    assert.equal((await read(db, await addSecret(db, '4821'), '4821')).status, 'ok');
+    for (const sql of DIRECT_ACCESS) await assert.rejects(db.asAnon(sql), { code: '42501' }, sql);
+    await db.close();
+});

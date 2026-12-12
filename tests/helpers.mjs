@@ -7,9 +7,10 @@ export const ADMIN = 'test-admin-password';
 const sqlFile = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 // seed: 01_functions.sql 적용 전에 실행할 SQL (기존 운영 데이터 재현용)
-export const createDb = async ({ lockdown = false, seed = '', adminPassword = ADMIN } = {}) => {
+export const createDb = async ({ lockdown = false, seed = '', adminPassword = ADMIN, schema = './baseline.sql' } = {}) => {
     const pg = new PGlite({ extensions: { pgcrypto } });
-    await pg.exec(await sqlFile('./baseline.sql'));
+    if (schema !== './baseline.sql') await pg.exec('create role anon nologin; create role authenticated nologin;');
+    await pg.exec(await sqlFile(schema));
     if (seed) await pg.exec(seed);
 
     const applyFunctions = async () => pg.exec(await sqlFile('../db/01_functions.sql'));

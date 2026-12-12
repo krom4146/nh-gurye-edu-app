@@ -28,7 +28,18 @@ Vercel 자동 배포 대신, 코드를 직접 가져와서 수정 및 커스터�
 2. 새 프로젝트(New Project)를 생성합니다.
 3. 프로젝트가 생성되면 톱니바퀴 아이콘(`Project Settings`) -> `API` 메뉴로 이동합니다.
 4. 거기서 **`Project URL`**과 **`Project API keys (anon, public)`** 값을 복사합니다. 이 두 값이 Vercel 배포 시 입력할 환경변수입니다.
-5. 앱 최상위 디렉터리에 있는 `suggestions_schema.sql` (등 데이터베이스 스키마 파일)의 내용을 Supabase의 `SQL Editor`에 복사+붙여넣기 한 후 실행(Run)하여 필요한 테이블을 생성합니다.
+5. Supabase의 `SQL Editor`에서 아래 순서대로 파일 내용을 복사+붙여넣기 한 후 실행(Run)합니다. **4개를 모두 실행해야 앱이 동작하고 개인정보가 보호됩니다.**
+   1. `suggestions_schema.sql` — 테이블 생성
+   2. `db/01_functions.sql` — 데이터 접근과 비밀번호 확인 함수 생성
+   3. 관리자 비밀번호 설정 (12자 이상, 코드나 파일에 남기지 마세요)
+      ```sql
+      select app_private.set_admin_password('새 비밀번호');
+      ```
+   4. `db/02_lockdown.sql` — 테이블 직접 접근 차단
+
+> **⚠️ 이전 버전을 이미 사용 중인 경우**: 관리자 비밀번호가 공개 코드에 들어 있던 버전입니다. 외출 중인 교육생이 없을 때 `db/01_functions.sql` 실행 → 새 관리자 비밀번호 설정 → 앱 업데이트 배포 및 확인 → `db/02_lockdown.sql` 실행 순서로 전환하세요. 함수를 먼저 만들지 않고 앱만 업데이트하면 외출 신청과 건의사항이 동작하지 않습니다.
+
+관리자 비밀번호를 바꿀 때도 3번의 SQL을 다시 실행하면 됩니다.
 
 ---
 
@@ -46,3 +57,12 @@ VITE_SUPABASE_ANON_KEY=여기에_여러분의_SUPABASE_ANON_KEY_입력
 npm install
 npm run dev
 ```
+
+### 🧪 테스트
+
+```bash
+npm test       # DB 함수와 접근 차단 테스트 (로컬 임시 DB 사용, 운영 DB에 접속하지 않음)
+npm run mock   # 화면 확인용 가짜 Supabase (http://127.0.0.1:54321)
+```
+
+`npm run mock`을 켜 둔 채 `.env`의 `VITE_SUPABASE_URL`을 `http://127.0.0.1:54321`로 바꾸면 운영 데이터 없이 화면을 확인할 수 있습니다.
