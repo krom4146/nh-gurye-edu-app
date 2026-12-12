@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Map, AlertCircle, CheckSquare, ChevronRight, Coffee, Trophy, ClipboardList } from 'lucide-react';
+import { LogOut, Map, AlertCircle, CheckSquare, ChevronRight, Coffee, Plane, ClipboardList } from 'lucide-react';
 import { useParallax } from '../lib/useParallax';
+
+const GAME_URL = 'https://nh-nongsim-guardian-bn30ntbj4-krom4146-3126s-projects.vercel.app/campaign/';
 
 const menuItems = [
     { icon: LogOut, label: '외출/외박 신청', to: '/outing', move: 'group-hover:translate-x-1 group-active:translate-x-1' },
@@ -88,15 +90,15 @@ const Home = () => {
             <section className="home-sheet relative -mx-4 px-4 pt-5 pb-28 space-y-3">
                 <GlassButton
                     rise={rise(2)}
-                    onClick={() => window.location.href = 'https://nh-challenge.vercel.app'}
+                    onClick={() => window.location.href = GAME_URL}
                     className="flex items-center gap-4 p-4"
                 >
                     <span className="grid place-items-center w-12 h-12 shrink-0 rounded-2xl bg-nh-yellow text-[#3a2700]">
-                        <Trophy size={26} strokeWidth={1.75} className="transition-transform duration-200 ease-out group-hover:-rotate-12 group-active:-rotate-12" />
+                        <Plane size={26} strokeWidth={1.75} className="transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-1 group-active:translate-x-1 group-active:-translate-y-1" />
                     </span>
                     <span className="flex-1">
-                        <span className="block text-[1.0625rem] font-bold">농심천심 챌린지</span>
-                        <span className="block mt-0.5 text-[0.8125rem]">교육원 곳곳에 숨겨진 미션을 찾아라!</span>
+                        <span className="block text-[1.0625rem] font-bold">농심천심 GUARDIAN</span>
+                        <span className="block mt-1 text-[0.8125rem] leading-snug">전국 8개권역을 잇는 비행작전으로 전국의 쌀브랜드를 모으세요.</span>
                     </span>
                     <ChevronRight size={20} className="transition-transform duration-200 ease-out group-hover:translate-x-1" />
                 </GlassButton>
