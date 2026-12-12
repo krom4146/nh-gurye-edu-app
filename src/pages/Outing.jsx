@@ -323,6 +323,21 @@ const Outing = () => {
                         </button>
                     </div>
 
+                    {/* 현재 외출/외박 인원수 (복귀 전 인원 기준) */}
+                    <div className="grid grid-cols-2 gap-3">
+                        {[
+                            { type: '외출', color: 'bg-blue-50 border-blue-200 text-blue-700' },
+                            { type: '외박', color: 'bg-purple-50 border-purple-200 text-purple-700' }
+                        ].map(({ type, color }) => (
+                            <div key={type} className={`border rounded-lg p-3 text-center ${color}`}>
+                                <span className="block text-sm font-medium">{type} 중</span>
+                                <span className="block text-2xl font-bold">
+                                    {loading ? '-' : outings.filter((item) => item.type === type).length}명
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+
                     <div className="space-y-3">
                         <h3 className="font-bold text-lg text-gray-800 px-1">현황 리스트</h3>
                         {loading ? (
