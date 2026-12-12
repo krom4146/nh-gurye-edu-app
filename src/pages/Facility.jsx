@@ -62,7 +62,7 @@ const facilities = [
         id: '8', name: '산책로', icon: Trees, category: '휴식시설', location: '야외',
         desc: '교육원 명소',
         details: ['저녁 조명이 특히 아름다운 힐링 산책로'],
-        image: '/trail.jpg',
+        image: '/trail.webp',
         x: 700, y: 555, labelY: 460
     }
 ];
