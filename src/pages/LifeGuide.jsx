@@ -85,7 +85,7 @@ const LifeGuide = () => {
             {/* Smoking Area Modal */}
             {isSmokingModalOpen && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+                    className="fixed inset-0 m-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
                     onClick={() => setIsSmokingModalOpen(false)}
                 >
                     <div
@@ -109,7 +109,7 @@ const LifeGuide = () => {
                         {/* Modal Image */}
                         <div className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
                             <img
-                                src="/smoking_area.png"
+                                src="/smoking_area.jpg"
                                 alt="실외 지정 흡연장소"
                                 className="w-full rounded-xl object-cover"
                             />

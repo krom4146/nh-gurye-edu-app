@@ -56,7 +56,8 @@ const facilities = [
         desc: '주요행사',
         details: ['252석의 규모로 입수료식 및 조합원교육이 이루어지는 곳'],
         image: '/grand auditorium.jpg',
-        x: 90, y: 45, pinColor: 'text-teal-500'
+        x: 90, y: 45, pinColor: 'text-teal-500',
+        labelPosition: 'left'
     },
     {
         id: '8', name: '산책로', emoji: '🌳', category: '휴식시설', location: '야외',
@@ -122,12 +123,14 @@ const Facility = () => {
                                 }}
                             >
                                 <div className="relative flex items-center justify-center group">
-                                    <div className={`w-5 h-5 md:w-6 md:h-6 flex items-center justify-center bg-white/60 backdrop-blur-sm rounded-full shadow-sm border border-white/50 text-[10px] md:text-xs`}>
+                                    <div className={`w-6 h-6 flex items-center justify-center bg-white/60 backdrop-blur-sm rounded-full shadow-sm border border-white/50 text-[10px] md:text-xs`}>
                                         {item.emoji}
                                     </div>
                                     <span
                                         className={`absolute px-1 py-[1px] md:px-1.5 md:py-0.5 bg-white/40 backdrop-blur-sm text-[10px] md:text-xs leading-none font-bold text-gray-900 rounded shadow-sm border border-white/40 whitespace-nowrap ${item.labelPosition === 'top'
                                                 ? 'bottom-full left-1/2 -translate-x-1/2'
+                                                : item.labelPosition === 'left'
+                                                ? 'bottom-3 right-4 md:bottom-4 md:right-5'
                                                 : 'bottom-3 left-4 md:bottom-4 md:left-5'
                                             }`}
                                         style={{ textShadow: '0 0 4px rgba(255,255,255,1)' }}

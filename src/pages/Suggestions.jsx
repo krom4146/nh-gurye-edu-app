@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { callRpc } from '../lib/api';
 import { format } from 'date-fns';
 import { Lock, PenTool, ChevronLeft, Send, RefreshCw, Trash2 } from 'lucide-react';
@@ -22,6 +22,9 @@ const Suggestions = () => {
         isSecret: false,
         password: ''
     });
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false); // 버튼이 비활성화되기 전의 연속 클릭까지 차단
 
     // Password Prompt State
     const [inputPassword, setInputPassword] = useState('');
@@ -63,6 +66,7 @@ const Suggestions = () => {
     // Handle Write Submit
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (submittingRef.current) return;
         if (!formData.title || !formData.content) {
             alert('제목과 내용을 입력해주세요.');
             return;
@@ -72,6 +76,8 @@ const Suggestions = () => {
             return;
         }
 
+        submittingRef.current = true;
+        setIsSubmitting(true);
         try {
             await callRpc('create_suggestion', {
                 p_title: formData.title,
@@ -87,6 +93,9 @@ const Suggestions = () => {
         } catch (error) {
             console.error("Error submitting suggestion:", error);
             alert('오류가 발생했습니다.');
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
         }
     };
 
@@ -376,10 +385,11 @@ const Suggestions = () => {
 
                         <button
                             type="submit"
-                            className="w-full bg-nh-blue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                            disabled={isSubmitting}
+                            className="w-full bg-nh-blue text-white py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
                         >
                             <Send size={18} />
-                            등록하기
+                            {isSubmitting ? '등록 중...' : '등록하기'}
                         </button>
                     </form>
                 </div>
