@@ -20,8 +20,7 @@
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.9.6",
-    "react-zoom-pan-pinch": "^4.0.3"
+    "react-router-dom": "^7.9.6"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

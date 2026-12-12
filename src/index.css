@@ -150,6 +150,28 @@
   overflow: hidden;
 }
 
+/* ---------- 아래에서 올라오는 상세 화면 ---------- */
+
+.sheet-backdrop {
+  animation: fade 200ms ease backwards;
+}
+
+.sheet-panel {
+  animation: sheet-up 360ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel {
+    animation-name: fade;
+  }
+}
+
 /* ---------- 초기화면: 하늘 배경과 유리 메뉴 ---------- */
 
 .home-sky {
