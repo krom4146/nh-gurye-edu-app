@@ -10,6 +10,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        importScripts: ['sw-reload.js']
+      },
       devOptions: {
         enabled: true
       },
